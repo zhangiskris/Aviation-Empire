@@ -1,0 +1,1484 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>AVIATION EMPIRE — 航空公司經營模擬</title>
+<style>
+/* ============ 基礎與版面 ============ */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0f1a;--bg2:#0e1626;--panel:#121c30;--panel2:#16233c;--line:#22345a;
+  --text:#e8eef8;--muted:#8fa3c4;--accent:#2ea8ff;--accent2:#00d4b8;
+  --good:#2ecc71;--bad:#ff5a5a;--warn:#ffb84d;--brand:#2ea8ff;
+  --radius:12px;
+}
+html,body{height:100%}
+body{background:var(--bg);color:var(--text);font-family:"Segoe UI","Microsoft JhengHei","PingFang TC",system-ui,sans-serif;font-size:15px;overflow:hidden}
+button{font-family:inherit;cursor:pointer}
+input,select{font-family:inherit}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:#2a3f66;border-radius:4px}::-webkit-scrollbar-track{background:transparent}
+
+/* ============ 創立畫面 ============ */
+#createScreen{position:fixed;inset:0;overflow-y:auto;background:radial-gradient(1200px 600px at 50% -10%,#16305c 0%,var(--bg) 60%);display:flex;align-items:flex-start;justify-content:center;padding:28px 16px 60px}
+.createBox{width:100%;max-width:640px}
+.logoMark{display:flex;align-items:center;gap:14px;justify-content:center;margin-bottom:6px}
+.logoMark svg{width:52px;height:52px}
+h1.gameTitle{font-size:34px;letter-spacing:4px;text-align:center;font-weight:800}
+.subtitle{text-align:center;color:var(--muted);letter-spacing:6px;font-size:12px;margin-bottom:26px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:20px;margin-bottom:16px}
+.card h2{font-size:16px;margin-bottom:14px;color:#cfe2ff}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+.field input,.field select{width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px;color:var(--text);padding:10px 12px;font-size:15px;outline:none}
+.field input:focus,.field select:focus{border-color:var(--accent)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media(max-width:560px){.row3{grid-template-columns:1fr}.row2{grid-template-columns:1fr 1fr}}
+.colorRow{display:flex;gap:10px;flex-wrap:wrap}
+.swatch{width:38px;height:38px;border-radius:10px;border:3px solid transparent;cursor:pointer}
+.swatch.sel{border-color:#fff}
+.diffRow{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.diffOpt{background:var(--bg2);border:1px solid var(--line);border-radius:10px;padding:12px;cursor:pointer;text-align:center}
+.diffOpt.sel{border-color:var(--accent);background:#122a4a}
+.diffOpt b{display:block;margin-bottom:4px}
+.diffOpt span{font-size:12px;color:var(--muted);line-height:1.5;display:block}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:9px;padding:11px 18px;font-size:15px;font-weight:600;transition:filter .15s}
+.btn:hover{filter:brightness(1.15)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text)}
+.btn.small{padding:6px 12px;font-size:13px;border-radius:7px}
+.btn.danger{background:#8c2b2b}
+.btn.good{background:#1d7a4a}
+.btn.block{width:100%}
+.err{color:var(--bad);font-size:13px;min-height:18px;margin-top:6px}
+.slotRow{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ============ 主介面 ============ */
+#app{display:none;height:100dvh;flex-direction:row}
+#sidebar{width:208px;flex:none;background:var(--bg2);border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 10px}
+.brandBox{padding:4px 8px 16px;border-bottom:1px solid var(--line);margin-bottom:12px}
+.brandBox .coName{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+.brandDot{width:14px;height:14px;border-radius:4px;background:var(--brand);flex:none}
+.brandBox .coCode{color:var(--muted);font-size:12px;margin-top:3px}
+.navBtn{display:flex;align-items:center;gap:10px;width:100%;background:none;border:none;color:var(--muted);padding:11px 12px;border-radius:9px;font-size:15px;text-align:left;margin-bottom:2px}
+.navBtn svg{width:19px;height:19px;flex:none}
+.navBtn:hover{background:var(--panel);color:var(--text)}
+.navBtn.active{background:#14335e;color:#fff}
+#mainCol{flex:1;display:flex;flex-direction:column;min-width:0}
+#topbar{flex:none;display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--bg2);border-bottom:1px solid var(--line);flex-wrap:wrap}
+#clockBox{font-variant-numeric:tabular-nums}
+#clockBox .date{font-weight:700;font-size:15px}
+#clockBox .season{color:var(--muted);font-size:12px;margin-left:8px}
+.speedBtns{display:flex;gap:4px}
+.speedBtn{background:var(--panel);border:1px solid var(--line);color:var(--muted);border-radius:7px;padding:5px 11px;font-size:13px;font-weight:600}
+.speedBtn.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.statChip{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:5px 12px;font-size:13px}
+.statChip b{font-variant-numeric:tabular-nums}
+.statChip .lbl{color:var(--muted);margin-right:6px}
+#content{flex:1;overflow-y:auto;padding:18px;min-height:0}
+.page{display:none;max-width:1180px;margin:0 auto}
+.page.active{display:block}
+.page h2.pageTitle{font-size:20px;margin-bottom:14px}
+.gridCards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:16px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.kpi .kLbl{color:var(--muted);font-size:13px;margin-bottom:6px}
+.kpi .kVal{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.kpi .kSub{color:var(--muted);font-size:12px;margin-top:4px}
+.pos{color:var(--good)}.neg{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--muted);font-weight:600;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:8px;border-bottom:1px solid #1a2947;vertical-align:middle}
+.tableWrap{overflow-x:auto}
+.badge{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;background:#1b2c4e;color:#bcd4f7;white-space:nowrap}
+.badge.fly{background:#0d4a3a;color:#7ef0cd}.badge.maint{background:#5a3a10;color:#ffd28a}.badge.idle{background:#1b2c4e}
+.muted{color:var(--muted);font-size:13px}
+.flexRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.spacer{flex:1}
+#mapWrap{position:relative;background:#081120;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+#mapCanvas{display:block;width:100%;height:520px;touch-action:none;cursor:grab}
+@media(max-width:760px){#mapCanvas{height:380px}}
+.mapTools{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+.mapTools button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:rgba(14,22,38,.9);color:var(--text);font-size:17px}
+#airportInfo{margin-top:14px}
+.progressBar{height:8px;background:#1a2947;border-radius:4px;overflow:hidden}
+.progressBar>div{height:100%;background:var(--accent2);border-radius:4px;transition:width .3s}
+.checkItem{display:flex;gap:10px;align-items:center;padding:7px 0;font-size:14px}
+.checkItem .box{width:20px;height:20px;border-radius:6px;border:2px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center;color:var(--good);font-weight:800}
+.checkItem.done{color:var(--muted);text-decoration:line-through}
+.logList{max-height:300px;overflow-y:auto;font-size:13px}
+.logList div{padding:6px 0;border-bottom:1px solid #16233c}
+canvas.chart{width:100%;height:190px;display:block}
+.modalBg{position:fixed;inset:0;background:rgba(4,8,16,.72);display:none;align-items:flex-start;justify-content:center;z-index:50;overflow-y:auto;padding:24px 14px}
+.modalBg.open{display:flex}
+.modal{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:100%;max-width:620px;padding:22px}
+.modal h3{font-size:18px;margin-bottom:16px}
+#toasts{position:fixed;bottom:86px;right:16px;z-index:80;display:flex;flex-direction:column;gap:8px;max-width:min(360px,90vw)}
+.toast{background:#16283f;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:9px;padding:11px 14px;font-size:14px;box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.toast.warn{border-left-color:var(--warn)}.toast.bad{border-left-color:var(--bad)}.toast.good{border-left-color:var(--good)}
+input[type=range]{width:100%}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+th.num{text-align:right}
+
+/* ============ 手機版 ============ */
+#bottomNav{display:none}
+@media(max-width:760px){
+  #sidebar{display:none}
+  #app{flex-direction:column}
+  #mainCol{min-height:0}
+  #bottomNav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--bg2);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  #bottomNav button{flex:1;background:none;border:none;color:var(--muted);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0;border-radius:8px}
+  #bottomNav button svg{width:21px;height:21px}
+  #bottomNav button.active{color:var(--accent)}
+  #content{padding:12px 12px 92px}
+  .tableWrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+  .tableWrap table{min-width:660px}
+  .tableWrap th,.tableWrap td{white-space:nowrap}
+  .statChip{padding:4px 8px;font-size:12px}
+  #topbar{gap:8px;padding:8px 10px}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= 公司創立畫面 ================= -->
+<div id="createScreen">
+  <div class="createBox">
+    <div class="logoMark">
+      <svg viewBox="0 0 64 64" fill="none"><circle cx="32" cy="32" r="29" stroke="#2ea8ff" stroke-width="3"/><path d="M10 38 Q32 18 54 38" stroke="#00d4b8" stroke-width="3" fill="none"/><path d="M14 44 L50 26 L42 44 L36 38 L28 46 L30 38 Z" fill="#e8eef8"/></svg>
+    </div>
+    <h1 class="gameTitle">AVIATION EMPIRE</h1>
+    <div class="subtitle">AIRLINE MANAGEMENT SIMULATOR</div>
+    <div class="card" id="continueCard" style="display:none">
+      <h2>繼續經營</h2>
+      <div class="slotRow" id="continueSlots"></div>
+    </div>
+    <div class="card">
+      <h2>創立你的航空公司</h2>
+      <div class="field"><label>航空公司名稱</label><input id="coName" maxlength="24" placeholder="例如：布丁航空"></div>
+      <div class="row2">
+        <div class="field"><label>IATA 代碼（2 碼）</label><input id="coIata" maxlength="2" placeholder="PD" style="text-transform:uppercase"></div>
+        <div class="field"><label>ICAO 代碼（3 碼）</label><input id="coIcao" maxlength="3" placeholder="PDG" style="text-transform:uppercase"></div>
+      </div>
+      <div class="field"><label>總部 / 初始基地機場</label><select id="coBase"></select></div>
+      <div class="field"><label>品牌主色</label><div class="colorRow" id="colorRow"></div></div>
+      <div class="field"><label>難度</label>
+        <div class="diffRow" id="diffRow">
+          <div class="diffOpt" data-diff="easy"><b>輕鬆</b><span>初始資金 NT$8 億<br>成本 ×0.85</span></div>
+          <div class="diffOpt sel" data-diff="normal"><b>標準</b><span>初始資金 NT$5 億<br>成本 ×1.0</span></div>
+          <div class="diffOpt" data-diff="hard"><b>困難</b><span>初始資金 NT$3 億<br>成本 ×1.2・利率較高</span></div>
+        </div>
+      </div>
+      <button class="btn block" id="startBtn">成立航空公司</button>
+      <div class="err" id="createErr"></div>
+      <p class="muted" style="margin-top:8px">遊戲內金額與機型數據為遊戲估算值。存檔保存在此瀏覽器。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 主介面 ================= -->
+<div id="app">
+  <aside id="sidebar">
+    <div class="brandBox">
+      <div class="coName"><span class="brandDot"></span><span id="sideCoName">—</span></div>
+      <div class="coCode" id="sideCoCode">—</div>
+    </div>
+    <nav id="sideNav"></nav>
+    <div class="spacer"></div>
+    <p class="muted" style="padding:8px;font-size:11px">AVIATION EMPIRE<br>核心可玩版</p>
+  </aside>
+  <div id="mainCol">
+    <header id="topbar">
+      <div id="clockBox"><span class="date" id="clockDate">—</span><span class="season" id="clockSeason"></span></div>
+      <div class="speedBtns" id="speedBtns">
+        <button class="speedBtn" data-speed="0" title="暫停">❚❚</button>
+        <button class="speedBtn active" data-speed="1">1x</button>
+        <button class="speedBtn" data-speed="2">2x</button>
+        <button class="speedBtn" data-speed="4">4x</button>
+        <button class="speedBtn" data-speed="8">8x</button>
+      </div>
+      <div class="statChip"><span class="lbl">現金</span><b id="chipCash">—</b></div>
+      <div class="statChip"><span class="lbl">聲譽</span><b id="chipRep">—</b></div>
+      <div class="statChip"><span class="lbl">油價</span><b id="chipFuel">—</b></div>
+    </header>
+    <main id="content">
+      <section class="page" id="page-dashboard"></section>
+      <section class="page" id="page-map"></section>
+      <section class="page" id="page-fleet"></section>
+      <section class="page" id="page-routes"></section>
+      <section class="page" id="page-finance"></section>
+      <section class="page" id="page-staff"></section>
+      <section class="page" id="page-saves"></section>
+    </main>
+    <nav id="bottomNav"></nav>
+  </div>
+</div>
+
+<div class="modalBg" id="modalBg"><div class="modal" id="modalBox"></div></div>
+<div id="toasts"></div>
+
+<script>
+"use strict";
+
+/* ================================================================
+   模組 1：核心模擬邏輯（純函數，不依賴 DOM，可在 Node 測試）
+   ================================================================ */
+// ===CORE START===
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371, rad = Math.PI / 180;
+  const dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad;
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(a));
+}
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+/* 季節係數：北半球夏季與年末假期需求較高 */
+function seasonFactor(month) { // month 1-12
+  const table = [0.95, 0.97, 1.0, 1.02, 1.04, 1.1, 1.16, 1.16, 1.05, 1.02, 0.97, 1.08];
+  return table[clamp(month, 1, 12) - 1];
+}
+/* 市場每日單向潛在旅客數（經濟艙基準） */
+function marketDailyDemand(demandA, demandB, distKm) {
+  return 105 * Math.sqrt(demandA * demandB) * Math.exp(-distKm / 7000) *
+    (1 + Math.min(distKm, 1200) / 4000);
+}
+/* 參考票價（經濟艙，NT$）：距離越遠單價越低 */
+function referencePriceEco(distKm) {
+  return Math.round(650 + distKm * 2.05);
+}
+/*
+  需求模型：回傳載客率與實際載客。
+  p = {demandA, demandB, distKm, seats, freqPerWeek, price, refPrice,
+       reputation(0-100), month, serviceFactor, randomFactor}
+*/
+function computeLoad(p) {
+  const market = marketDailyDemand(p.demandA, p.demandB, p.distKm);
+  const dailySeats = p.seats * p.freqPerWeek / 7;
+  const priceRatio = p.refPrice / Math.max(1, p.price);
+  const priceEffect = Math.pow(priceRatio, 1.15);
+  const repEffect = 0.72 + (clamp(p.reputation, 0, 100) / 100) * 0.55;
+  const want = market * priceEffect * repEffect *
+    seasonFactor(p.month) * (p.serviceFactor || 1) * (p.randomFactor || 1);
+  const loadFactor = clamp(dailySeats > 0 ? want / dailySeats : 0, 0, 0.98);
+  const pax = Math.min(p.seats, Math.round(p.seats * loadFactor));
+  return { marketDaily: market, loadFactor, pax, unmetDaily: Math.max(0, want - dailySeats) };
+}
+/*
+  單一航班結算（純計算）。
+  p = {distKm, seatsEco, seatsBiz, priceEco, priceBiz, loadEco, loadBiz,
+       fuelPerKm, fuelPricePerL, landingFeeA, landingFeeB, handlingFee,
+       maintPerHour, flightHours, costMult}
+*/
+function flightEconomics(p) {
+  const paxEco = Math.min(p.seatsEco, Math.round(p.seatsEco * clamp(p.loadEco, 0, 0.98)));
+  const paxBiz = Math.min(p.seatsBiz, Math.round(p.seatsBiz * clamp(p.loadBiz, 0, 0.98)));
+  const revenue = paxEco * p.priceEco + paxBiz * p.priceBiz;
+  const fuel = p.distKm * p.fuelPerKm * p.fuelPricePerL;
+  const airport = p.landingFeeA + p.landingFeeB + p.handlingFee;
+  const maintenance = p.maintPerHour * p.flightHours;
+  const cost = (fuel + airport + maintenance) * (p.costMult || 1);
+  return {
+    paxEco, paxBiz, pax: paxEco + paxBiz, revenue,
+    fuelCost: fuel * (p.costMult || 1),
+    airportCost: airport * (p.costMult || 1),
+    maintCost: maintenance * (p.costMult || 1),
+    cost, profit: revenue - cost
+  };
+}
+/* 每週頻率對應的營運日（0=週一） */
+function freqDays(freq) {
+  const map = {1:[0],2:[0,3],3:[0,2,4],4:[0,1,3,5],5:[0,1,2,3,4],6:[0,1,2,3,4,5],7:[0,1,2,3,4,5,6]};
+  return map[clamp(Math.round(freq), 1, 7)] || [0];
+}
+/* 排程可行性：往返總時間不可超過兩班次間隔的合理上限 */
+function scheduleFeasible(flightMin, turnaroundMin, freqPerWeek) {
+  const roundTrip = flightMin * 2 + turnaroundMin * 2;
+  if (roundTrip > 26 * 60) return { ok: false, reason: "往返時間超過 26 小時，單架飛機無法執行" };
+  if (freqPerWeek >= 7 && roundTrip > 21 * 60)
+    return { ok: false, reason: "每日往返需在 21 小時內完成，請降低頻率或換更快的機型" };
+  if (freqPerWeek >= 5 && roundTrip > 30 * 60)
+    return { ok: false, reason: "往返時間太長，無法每週飛 " + freqPerWeek + " 班" };
+  return { ok: true, roundTripMin: roundTrip };
+}
+/* 同一架飛機不可指派兩條航線（排程衝突偵測） */
+function aircraftConflict(routes, aircraftId, excludeRouteId) {
+  return routes.some(r => r.aircraftId === aircraftId && r.id !== excludeRouteId && !r.paused);
+}
+function flightMinutes(distKm, cruiseKmh) {
+  return distKm / cruiseKmh * 60 + 28; // 含滑行、爬升下降緩衝
+}
+// ===CORE END===
+
+/* ================================================================
+   模組 2：靜態資料（機場 / 機型，數值為遊戲估算）
+   ================================================================ */
+const AIRPORTS = [
+  // code, 名稱, 城市, 國家, lat, lon, 規模(1-5), 起降費NT$, 需求係數
+  ["TPE","桃園國際機場","台北","台灣",25.08,121.23,4,52000,1.05],
+  ["TSA","松山機場","台北","台灣",25.07,121.55,3,34000,0.62],
+  ["KHH","高雄國際機場","高雄","台灣",22.58,120.35,3,30000,0.55],
+  ["RMQ","台中國際機場","台中","台灣",24.26,120.62,2,22000,0.38],
+  ["NRT","成田國際機場","東京","日本",35.77,140.39,5,88000,1.25],
+  ["HND","羽田機場","東京","日本",35.55,139.78,5,92000,1.3],
+  ["KIX","關西國際機場","大阪","日本",34.43,135.24,4,64000,0.95],
+  ["ICN","仁川國際機場","首爾","韓國",37.46,126.44,5,78000,1.15],
+  ["HKG","香港國際機場","香港","香港",22.31,113.91,5,86000,1.2],
+  ["MFM","澳門國際機場","澳門","澳門",22.15,113.59,3,36000,0.6],
+  ["SIN","樟宜機場","新加坡","新加坡",1.36,103.99,5,84000,1.22],
+  ["BKK","蘇凡納布機場","曼谷","泰國",13.69,100.75,5,62000,1.1],
+  ["KUL","吉隆坡國際機場","吉隆坡","馬來西亞",2.75,101.71,4,48000,0.85],
+  ["PVG","浦東國際機場","上海","中國",31.14,121.81,5,76000,1.28],
+  ["PEK","首都國際機場","北京","中國",40.08,116.58,5,78000,1.25],
+  ["CAN","白雲國際機場","廣州","中國",23.39,113.30,5,70000,1.12],
+  ["SZX","寶安國際機場","深圳","中國",22.64,113.81,4,62000,1.0],
+  ["CTU","天府國際機場","成都","中國",30.31,104.44,4,54000,0.9],
+  ["LHR","希斯洛機場","倫敦","英國",51.47,-0.45,5,118000,1.45],
+  ["CDG","戴高樂機場","巴黎","法國",49.01,2.55,5,102000,1.32],
+  ["FRA","法蘭克福機場","法蘭克福","德國",50.03,8.56,5,94000,1.18],
+  ["AMS","史基浦機場","阿姆斯特丹","荷蘭",52.31,4.76,5,90000,1.15],
+  ["JFK","甘迺迪國際機場","紐約","美國",40.64,-73.78,5,112000,1.42],
+  ["LAX","洛杉磯國際機場","洛杉磯","美國",33.94,-118.41,5,104000,1.35],
+  ["SFO","舊金山國際機場","舊金山","美國",37.62,-122.38,4,92000,1.12],
+  ["ORD","歐海爾國際機場","芝加哥","美國",41.97,-87.91,5,96000,1.18],
+  ["SYD","雪梨機場","雪梨","澳洲",-33.95,151.18,4,82000,0.98],
+  ["MEL","墨爾本機場","墨爾本","澳洲",-37.67,144.84,4,72000,0.88],
+  ["DXB","杜拜國際機場","杜拜","阿聯酋",25.25,55.36,5,88000,1.25],
+  ["DEL","英迪拉·甘地國際機場","德里","印度",28.57,77.10,5,58000,1.08],
+  ["SGN","新山一國際機場","胡志明市","越南",10.82,106.65,4,42000,0.92],
+  ["MNL","尼諾伊·阿基諾國際機場","馬尼拉","菲律賓",14.51,121.02,4,44000,0.9],
+  ["CGK","蘇卡諾-哈達國際機場","雅加達","印尼",-6.13,106.66,4,46000,0.95]
+].map(a => ({code:a[0],name:a[1],city:a[2],country:a[3],lat:a[4],lon:a[5],size:a[6],landingFee:a[7],demand:a[8]}));
+const AP = {}; AIRPORTS.forEach(a => AP[a.code] = a);
+
+const AIRCRAFT_TYPES = [
+  {id:"ATR72",name:"ATR 72-600",maker:"ATR",role:"支線客機",price:185000000,leaseMonthly:2100000,seats:70,rangeKm:1500,cruiseKmh:510,fuelPerKm:2.4,maintPerHour:26000,turnaroundMin:40},
+  {id:"E190",name:"E190-E2",maker:"Embraer",role:"支線客機",price:330000000,leaseMonthly:3700000,seats:114,rangeKm:5300,cruiseKmh:830,fuelPerKm:3.1,maintPerHour:38000,turnaroundMin:50},
+  {id:"A320N",name:"A320neo",maker:"Airbus",role:"窄體客機",price:690000000,leaseMonthly:7600000,seats:180,rangeKm:6300,cruiseKmh:840,fuelPerKm:3.7,maintPerHour:52000,turnaroundMin:60},
+  {id:"B38M",name:"737 MAX 8",maker:"Boeing",role:"窄體客機",price:650000000,leaseMonthly:7200000,seats:178,rangeKm:6500,cruiseKmh:842,fuelPerKm:3.6,maintPerHour:50000,turnaroundMin:60},
+  {id:"A339",name:"A330-900neo",maker:"Airbus",role:"中型長程客機",price:1480000000,leaseMonthly:16200000,seats:287,rangeKm:13300,cruiseKmh:871,fuelPerKm:6.4,maintPerHour:86000,turnaroundMin:90},
+  {id:"A35K",name:"A350-1000",maker:"Airbus",role:"大型廣體客機",price:2650000000,leaseMonthly:28900000,seats:366,rangeKm:16100,cruiseKmh:903,fuelPerKm:7.6,maintPerHour:108000,turnaroundMin:105}
+];
+const AT = {}; AIRCRAFT_TYPES.forEach(t => AT[t.id] = t);
+
+const DIFFICULTY = {
+  easy:   {label:"輕鬆",cash:800000000,costMult:0.85,loanRate:0.004},
+  normal: {label:"標準",cash:500000000,costMult:1.0, loanRate:0.006},
+  hard:   {label:"困難",cash:300000000,costMult:1.2, loanRate:0.009}
+};
+const STAFF_ROLES = [
+  {id:"pilot",name:"機師",salary:280000,perAircraft:4},
+  {id:"cabin",name:"空服員",salary:65000,perAircraft:9},
+  {id:"ground",name:"地勤人員",salary:55000,perAircraft:6},
+  {id:"maint",name:"維修技師",salary:80000,perAircraft:3}
+];
+/* 簡化陸地輪廓（lon,lat 多邊形，僅供地圖示意） */
+const LAND = [
+  [[-168,66],[-140,70],[-125,72],[-110,68],[-95,70],[-85,66],[-80,62],[-78,58],[-65,50],[-55,47],[-65,44],[-70,42],[-74,39],[-76,35],[-80,32],[-81,26],[-84,30],[-89,30],[-94,29],[-97,26],[-97,22],[-94,18],[-90,21],[-87,21],[-83,9],[-79,9],[-83,15],[-90,14],[-95,16],[-102,18],[-105,20],[-110,24],[-114,29],[-117,33],[-122,37],[-124,42],[-124,47],[-130,54],[-140,60],[-152,60],[-162,58],[-168,66]],
+  [[-79,9],[-75,11],[-70,12],[-62,10],[-52,5],[-44,-3],[-35,-8],[-39,-15],[-40,-22],[-48,-26],[-52,-33],[-58,-39],[-65,-41],[-65,-45],[-67,-50],[-68,-55],[-71,-54],[-73,-44],[-73,-37],[-71,-30],[-70,-20],[-75,-15],[-79,-8],[-80,-4],[-77,4],[-79,9]],
+  [[-17,15],[-10,31],[0,36],[10,37],[20,32],[30,31],[35,28],[38,22],[43,12],[48,11],[51,12],[48,5],[42,-2],[40,-10],[38,-20],[35,-26],[30,-31],[25,-34],[18,-33],[15,-27],[12,-18],[13,-10],[9,-1],[9,4],[0,6],[-8,5],[-13,8],[-17,15]],
+  [[-9,43],[-2,44],[0,46],[-5,48],[0,50],[5,53],[8,55],[8,57],[18,56],[21,60],[25,60],[28,66],[32,70],[45,68],[60,69],[75,72],[90,75],[105,77],[120,73],[135,72],[150,70],[165,69],[178,66],[170,60],[158,52],[142,50],[140,40],[129,33],[122,31],[120,25],[110,20],[108,12],[104,8],[100,6],[98,10],[94,17],[91,22],[88,22],[80,13],[77,8],[72,20],[66,25],[61,25],[57,27],[52,26],[50,29],[48,30],[44,29],[43,12],[40,15],[35,28],[34,31],[36,36],[30,36],[27,37],[23,36],[19,40],[15,38],[12,44],[8,44],[3,43],[-2,37],[-6,36],[-9,37],[-9,43]],
+  [[113,-22],[114,-28],[115,-34],[118,-35],[124,-33],[130,-32],[135,-35],[138,-36],[140,-38],[145,-38],[150,-37],[153,-30],[153,-25],[151,-20],[149,-18],[146,-15],[142,-11],[142,-14],[141,-17],[140,-18],[136,-15],[135,-12],[132,-11],[129,-14],[125,-16],[121,-18],[117,-20],[113,-22]],
+  [[130,31],[133,34],[137,35],[140,36],[141,40],[141,44],[143,44],[142,40],[140,37],[137,34],[133,33],[130,31]],
+  [[95,5],[100,0],[104,-3],[110,-6],[114,-8],[119,-9],[114,-7],[106,-6],[100,-2],[96,3],[95,5]],
+  [[-45,60],[-40,63],[-32,68],[-22,70],[-20,76],[-30,80],[-45,80],[-55,76],[-53,66],[-45,60]],
+  [[167,-45],[172,-41],[174,-37],[176,-38],[174,-41],[169,-46],[167,-45]]
+];
+
+/* ================================================================
+   模組 3：遊戲狀態與模擬引擎
+   ================================================================ */
+const START_DATE = Date.UTC(2026, 0, 5); // 週一
+let S = null;            // 遊戲狀態
+let speed = 1;           // 0=暫停
+let currentPage = "dashboard";
+let selectedAirport = null;
+let uidSeq = 1;
+const uid = p => p + (uidSeq++) + Math.random().toString(36).slice(2, 6);
+
+function newGame(company) {
+  const d = DIFFICULTY[company.difficulty];
+  return {
+    version: 1, company, cash: d.cash, loan: 0, reputation: 60,
+    gameMin: 8 * 60, fuelPrice: 26, // NT$/公升
+    fleet: [], routes: [], ledger: [], logs: [],
+    staff: { pilot: 0, cabin: 0, ground: 0, maint: 0 },
+    dailyStats: {}, totalPax: 0, totalFlights: 0, cancelledFlights: 0,
+    guideDismissed: false, lastMonthKey: monthKeyOf(8 * 60), regSeq: 100
+  };
+}
+function dateOf(gameMin) { return new Date(START_DATE + gameMin * 60000); }
+function monthKeyOf(gameMin) { const d = dateOf(gameMin); return d.getUTCFullYear() + "-" + (d.getUTCMonth() + 1); }
+function dayKeyOf(gameMin) { const d = dateOf(gameMin); return d.getUTCFullYear() + "-" + (d.getUTCMonth() + 1) + "-" + d.getUTCDate(); }
+function fmtMoney(n) {
+  const sign = n < 0 ? "-" : "";
+  const a = Math.abs(n);
+  if (a >= 1e8) return sign + "NT$" + (a / 1e8).toFixed(2) + " 億";
+  if (a >= 1e4) return sign + "NT$" + Math.round(a / 1e4).toLocaleString() + " 萬";
+  return sign + "NT$" + Math.round(a).toLocaleString();
+}
+function fmtFull(n) { return (n < 0 ? "-" : "") + "NT$" + Math.round(Math.abs(n)).toLocaleString(); }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function addLedger(type, label, amount) {
+  S.cash += amount;
+  S.ledger.unshift({ t: S.gameMin, type, label, amount, balance: S.cash });
+  if (S.ledger.length > 600) S.ledger.length = 600;
+  const dk = dayKeyOf(S.gameMin);
+  if (!S.dailyStats[dk]) S.dailyStats[dk] = { revenue: 0, cost: 0, pax: 0, flights: 0 };
+  if (type === "revenue") S.dailyStats[dk].revenue += amount;
+  if (type === "cost") S.dailyStats[dk].cost += -amount;
+}
+function addLog(msg, kind) {
+  S.logs.unshift({ t: S.gameMin, msg, kind: kind || "info" });
+  if (S.logs.length > 120) S.logs.length = 120;
+}
+function toast(msg, kind) {
+  const box = document.getElementById("toasts");
+  const el = document.createElement("div");
+  el.className = "toast " + (kind || "");
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 5200);
+}
+function requiredStaff() {
+  const n = S.fleet.length, req = {};
+  STAFF_ROLES.forEach(r => req[r.id] = n * r.perAircraft);
+  return req;
+}
+function crewRatio() {
+  if (!S.fleet.length) return 1;
+  const req = requiredStaff();
+  return Math.min(1, S.staff.pilot / Math.max(1, req.pilot), S.staff.cabin / Math.max(1, req.cabin));
+}
+function seatsSplit(type) {
+  const biz = Math.max(0, Math.round(type.seats * 0.12));
+  return { eco: type.seats - biz, biz };
+}
+function routeDist(route) {
+  const a = AP[route.from], b = AP[route.to];
+  return haversineKm(a.lat, a.lon, b.lat, b.lon);
+}
+function estimateRoute(fromCode, toCode, type, freq, priceEco, priceBiz) {
+  const a = AP[fromCode], b = AP[toCode];
+  const dist = haversineKm(a.lat, a.lon, b.lat, b.lon);
+  const { eco, biz } = seatsSplit(type);
+  const month = dateOf(S.gameMin).getUTCMonth() + 1;
+  const loadEco = computeLoad({ demandA: a.demand, demandB: b.demand, distKm: dist, seats: eco,
+    freqPerWeek: freq, price: priceEco, refPrice: referencePriceEco(dist),
+    reputation: S.reputation, month, serviceFactor: 1 });
+  const loadBiz = computeLoad({ demandA: a.demand * 0.16, demandB: b.demand * 0.16, distKm: dist,
+    seats: biz, freqPerWeek: freq, price: priceBiz, refPrice: referencePriceEco(dist) * 2.8,
+    reputation: S.reputation, month, serviceFactor: 1 });
+  const econ = flightEconomics({ distKm: dist, seatsEco: eco, seatsBiz: biz,
+    priceEco, priceBiz, loadEco: loadEco.loadFactor, loadBiz: loadBiz.loadFactor,
+    fuelPerKm: type.fuelPerKm, fuelPricePerL: S.fuelPrice,
+    landingFeeA: a.landingFee, landingFeeB: b.landingFee,
+    handlingFee: 26000 + type.seats * 160, maintPerHour: type.maintPerHour,
+    flightHours: flightMinutes(dist, type.cruiseKmh) / 60,
+    costMult: DIFFICULTY[S.company.difficulty].costMult });
+  return { dist, loadEco, loadBiz, econ, weeklyProfit: econ.profit * freq * 2 };
+}
+
+/* ---- 航班執行 ---- */
+function startFlight(route, ac, leg) {
+  const from = leg === "out" ? route.from : route.to;
+  const to = leg === "out" ? route.to : route.from;
+  const type = AT[ac.typeId];
+  const dist = routeDist(route);
+  const mins = flightMinutes(dist, type.cruiseKmh);
+  const month = dateOf(S.gameMin).getUTCMonth() + 1;
+  const { eco, biz } = seatsSplit(type);
+  const a = AP[from], b = AP[to];
+  const rnd = () => 0.97 + Math.random() * 0.06;
+  const loadEco = computeLoad({ demandA: a.demand, demandB: b.demand, distKm: dist, seats: eco,
+    freqPerWeek: route.freq, price: route.priceEco, refPrice: referencePriceEco(dist),
+    reputation: S.reputation, month, serviceFactor: 1, randomFactor: rnd() });
+  const loadBiz = computeLoad({ demandA: a.demand * 0.16, demandB: b.demand * 0.16, distKm: dist,
+    seats: biz, freqPerWeek: route.freq, price: route.priceBiz,
+    refPrice: referencePriceEco(dist) * 2.8, reputation: S.reputation, month,
+    serviceFactor: 1, randomFactor: rnd() });
+  ac.status = "flying";
+  ac.flight = { routeId: route.id, leg, from, to, depMin: S.gameMin,
+    arrMin: S.gameMin + mins, loadEco: loadEco.loadFactor, loadBiz: loadBiz.loadFactor };
+  ac.location = null;
+}
+function settleFlight(ac) {
+  const f = ac.flight, route = S.routes.find(r => r.id === f.routeId);
+  const type = AT[ac.typeId];
+  const dist = haversineKm(AP[f.from].lat, AP[f.from].lon, AP[f.to].lat, AP[f.to].lon);
+  const { eco, biz } = seatsSplit(type);
+  const econ = flightEconomics({ distKm: dist, seatsEco: eco, seatsBiz: biz,
+    priceEco: route ? route.priceEco : 0, priceBiz: route ? route.priceBiz : 0,
+    loadEco: f.loadEco, loadBiz: f.loadBiz, fuelPerKm: type.fuelPerKm,
+    fuelPricePerL: S.fuelPrice, landingFeeA: AP[f.from].landingFee,
+    landingFeeB: AP[f.to].landingFee, handlingFee: 26000 + type.seats * 160,
+    maintPerHour: type.maintPerHour, flightHours: (f.arrMin - f.depMin) / 60,
+    costMult: DIFFICULTY[S.company.difficulty].costMult });
+  const flightNo = S.company.iata + (100 + (route ? S.routes.indexOf(route) : 0));
+  addLedger("revenue", flightNo + " " + f.from + "→" + f.to + " 機票收入（" + econ.pax + " 人）", econ.revenue);
+  addLedger("cost", flightNo + " " + f.from + "→" + f.to + " 營運成本（燃油 " + fmtMoney(econ.fuelCost) + "）", -econ.cost);
+  const dk = dayKeyOf(S.gameMin);
+  if (S.dailyStats[dk]) { S.dailyStats[dk].pax += econ.pax; S.dailyStats[dk].flights++; }
+  S.totalPax += econ.pax; S.totalFlights++;
+  ac.totalRevenue += econ.revenue; ac.flightsDone++;
+  ac.condition = Math.max(0, ac.condition - (f.arrMin - f.depMin) / 60 * 0.55);
+  // 聲譽：載客率高、票價合理 → 上升
+  const loadAll = econ.pax / type.seats;
+  const priceFair = referencePriceEco(dist) / Math.max(1, route ? route.priceEco : referencePriceEco(dist));
+  S.reputation = clamp(S.reputation + (loadAll - 0.62) * 0.55 + (priceFair - 1) * 0.35, 5, 99);
+  addLog(flightNo + " " + f.from + "→" + f.to + " 抵達，載客 " + econ.pax + " 人（" +
+    Math.round(loadAll * 100) + "%），本班損益 " + fmtMoney(econ.profit),
+    econ.profit >= 0 ? "good" : "warn");
+  ac.location = f.to;
+  ac.flight = null;
+  if (ac.condition < 28) {
+    ac.status = "maintenance";
+    ac.maintUntil = S.gameMin + 10 * 60;
+    ac.pendingLeg = f.leg === "out" ? "back" : null;
+    ac.pendingRouteId = f.routeId;
+    const cost = Math.round(type.maintPerHour * 14);
+    addLedger("cost", ac.reg + " 定期檢修", -cost);
+    addLog(ac.reg + " 進入檢修（約 10 小時），費用 " + fmtMoney(cost), "warn");
+    toast(ac.reg + " 需要檢修，已安排維修", "warn");
+  } else {
+    ac.status = "turnaround";
+    ac.turnUntil = S.gameMin + type.turnaroundMin;
+    ac.pendingLeg = f.leg === "out" ? "back" : null;
+    ac.pendingRouteId = f.routeId;
+  }
+}
+function monthlySettlement() {
+  const diff = DIFFICULTY[S.company.difficulty];
+  let salary = 0;
+  STAFF_ROLES.forEach(r => salary += S.staff[r.id] * r.salary);
+  if (salary > 0) addLedger("cost", "員工薪資（月結）", -Math.round(salary * diff.costMult));
+  let lease = 0;
+  S.fleet.forEach(ac => { if (ac.leased) lease += AT[ac.typeId].leaseMonthly; });
+  if (lease > 0) addLedger("cost", "飛機租賃費（月結）", -lease);
+  if (S.loan > 0) {
+    const interest = Math.round(S.loan * diff.loanRate);
+    addLedger("cost", "貸款利息（月結）", -interest);
+  }
+  // 油價隨機漫步
+  const change = (Math.random() - 0.48) * 0.14;
+  S.fuelPrice = clamp(S.fuelPrice * (1 + change), 17, 42);
+  addLog("月結完成：薪資 " + fmtMoney(salary) + "、租賃 " + fmtMoney(lease) +
+    "，新油價 NT$" + S.fuelPrice.toFixed(1) + "/公升", "info");
+  toast("月結完成，油價 NT$" + S.fuelPrice.toFixed(1) + "/公升");
+  if (S.cash < 0) toast("警告：現金為負，請考慮貸款或削減成本", "bad");
+}
+
+/* ---- 時間推進 ---- */
+function tick(advanceMin) {
+  if (!S || advanceMin <= 0) return;
+  const prevMin = S.gameMin;
+  S.gameMin += advanceMin;
+  // 月結檢查
+  const mk = monthKeyOf(S.gameMin);
+  if (mk !== S.lastMonthKey) { S.lastMonthKey = mk; monthlySettlement(); }
+  // 飛機狀態推進（可能跨多個事件，迴圈處理）
+  let guard = 0;
+  let progressed = true;
+  while (progressed && guard++ < 40) {
+    progressed = false;
+    for (const ac of S.fleet) {
+      if (ac.status === "flying" && ac.flight && S.gameMin >= ac.flight.arrMin) {
+        settleFlight(ac); progressed = true;
+      } else if (ac.status === "turnaround" && S.gameMin >= ac.turnUntil) {
+        const route = S.routes.find(r => r.id === ac.pendingRouteId);
+        if (ac.pendingLeg === "back" && route && !route.paused) {
+          startFlight(route, ac, "back");
+        } else {
+          ac.status = "idle";
+        }
+        ac.pendingLeg = null; progressed = true;
+      } else if (ac.status === "maintenance" && S.gameMin >= ac.maintUntil) {
+        ac.condition = 96;
+        addLog(ac.reg + " 檢修完成，恢復可用", "good");
+        const route = S.routes.find(r => r.id === ac.pendingRouteId);
+        if (ac.pendingLeg === "back" && route && !route.paused) {
+          startFlight(route, ac, "back");
+        } else {
+          ac.status = "idle";
+        }
+        ac.pendingLeg = null; progressed = true;
+      }
+    }
+  }
+  // 航線出發檢查
+  const now = dateOf(S.gameMin);
+  const weekday = (now.getUTCDay() + 6) % 7; // 0=週一
+  const minuteOfDay = now.getUTCHours() * 60 + now.getUTCMinutes();
+  const dayIndex = Math.floor(S.gameMin / 1440);
+  for (const route of S.routes) {
+    if (route.paused) continue;
+    if (!freqDays(route.freq).includes(weekday)) continue;
+    if (route.lastDepDay === dayIndex) continue;
+    if (minuteOfDay < route.departMin) continue;
+    const ac = S.fleet.find(x => x.id === route.aircraftId);
+    if (!ac) continue;
+    if (ac.status !== "idle" || ac.location !== route.from) {
+      // 飛機不在出發地或忙碌：若已過出發時間 3 小時則取消今日班次
+      if (minuteOfDay > route.departMin + 180) {
+        route.lastDepDay = dayIndex;
+        S.cancelledFlights++;
+        S.reputation = clamp(S.reputation - 0.8, 5, 99);
+        addLog(route.from + "→" + route.to + " 今日班次取消（飛機未就位）", "bad");
+        toast(route.from + "→" + route.to + " 班次取消：飛機未就位", "bad");
+      }
+      continue;
+    }
+    if (crewRatio() < 0.7) {
+      route.lastDepDay = dayIndex;
+      S.cancelledFlights++;
+      S.reputation = clamp(S.reputation - 1.2, 5, 99);
+      addLog(route.from + "→" + route.to + " 班次取消（機組人力不足）", "bad");
+      toast("機組人力不足，班次取消，請至員工頁招募", "bad");
+      continue;
+    }
+    route.lastDepDay = dayIndex;
+    startFlight(route, ac, "out");
+    addLog(S.company.iata + " 航班 " + route.from + "→" + route.to + " 出發（" + ac.reg + "）", "info");
+  }
+  // 自動存檔（每遊戲小時）
+  if (Math.floor(S.gameMin / 60) !== Math.floor(prevMin / 60)) saveAuto();
+}
+
+/* ================================================================
+   模組 4：存檔
+   ================================================================ */
+function serialize() { return JSON.stringify(S); }
+function saveAuto() { try { localStorage.setItem("ae_auto", serialize()); } catch (e) {} }
+function saveSlot(n) {
+  try { localStorage.setItem("ae_slot" + n, serialize()); toast("已存檔至槽位 " + n, "good"); }
+  catch (e) { toast("存檔失敗：" + e.message, "bad"); }
+}
+function loadFrom(json) {
+  const data = JSON.parse(json);
+  if (!data || !data.company) throw new Error("存檔格式不正確");
+  S = data;
+  document.documentElement.style.setProperty("--brand", S.company.color);
+  enterApp();
+}
+function slotInfo(n) {
+  try {
+    const raw = localStorage.getItem(n === 0 ? "ae_auto" : "ae_slot" + n);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    const dt = dateOf(d.gameMin);
+    return { name: d.company.name, cash: d.cash,
+      date: dt.getUTCFullYear() + "/" + (dt.getUTCMonth() + 1) + "/" + dt.getUTCDate(),
+      fleet: d.fleet.length, routes: d.routes.length };
+  } catch (e) { return null; }
+}
+
+/* ================================================================
+   模組 5：UI 骨架與共用元件
+   ================================================================ */
+const ICONS = {
+  dashboard: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="9" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="14" width="8" height="7" rx="1"/></svg>',
+  map: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/></svg>',
+  fleet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12l20-7-6 7 6 7-20-7z"/><path d="M8 12h8"/></svg>',
+  routes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="5" r="2.5"/><path d="M7 17C11 12 13 12 17 7" stroke-dasharray="3 3"/></svg>',
+  finance: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg>',
+  staff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M16 5.5a3.5 3.5 0 010 6M18.5 15.4c1.7.7 2.7 2.2 3 4.6"/></svg>',
+  saves: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 3h11l5 5v13H5z"/><path d="M8 3v5h8V3M8 21v-7h8v7"/></svg>'
+};
+const PAGES = [
+  ["dashboard", "總覽"], ["map", "世界地圖"], ["fleet", "機隊"],
+  ["routes", "航線"], ["finance", "財務"], ["staff", "員工"], ["saves", "存檔"]
+];
+function buildNav() {
+  const html = PAGES.map(p =>
+    '<button class="navBtn' + (currentPage === p[0] ? " active" : "") +
+    '" data-page="' + p[0] + '">' + ICONS[p[0]] + "<span>" + p[1] + "</span></button>").join("");
+  document.getElementById("sideNav").innerHTML = html;
+  document.getElementById("bottomNav").innerHTML = PAGES.map(p =>
+    '<button class="' + (currentPage === p[0] ? "active" : "") + '" data-page="' + p[0] + '">' +
+    ICONS[p[0]] + "<span>" + p[1] + "</span></button>").join("");
+  document.querySelectorAll("[data-page]").forEach(b =>
+    b.addEventListener("click", () => showPage(b.dataset.page)));
+}
+function showPage(page) {
+  currentPage = page;
+  document.querySelectorAll(".page").forEach(el => el.classList.remove("active"));
+  document.getElementById("page-" + page).classList.add("active");
+  buildNav();
+  renderPage();
+}
+function openModal(html) {
+  document.getElementById("modalBox").innerHTML = html;
+  document.getElementById("modalBg").classList.add("open");
+}
+function closeModal() { document.getElementById("modalBg").classList.remove("open"); }
+document.getElementById("modalBg").addEventListener("click", e => {
+  if (e.target.id === "modalBg") closeModal();
+});
+function statusBadge(ac) {
+  const map = { idle: ["可用", "idle"], flying: ["飛行中", "fly"],
+    turnaround: ["地面周轉", "idle"], maintenance: ["維修中", "maint"] };
+  const m = map[ac.status] || [ac.status, "idle"];
+  return '<span class="badge ' + m[1] + '">' + m[0] + "</span>";
+}
+function renderTopbar() {
+  if (!S) return;
+  const d = dateOf(S.gameMin);
+  const wk = ["週一","週二","週三","週四","週五","週六","週日"][(d.getUTCDay() + 6) % 7];
+  const hh = String(d.getUTCHours()).padStart(2, "0"), mm = String(d.getUTCMinutes()).padStart(2, "0");
+  document.getElementById("clockDate").textContent =
+    d.getUTCFullYear() + "/" + (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + " " + wk + " " + hh + ":" + mm;
+  const month = d.getUTCMonth() + 1;
+  document.getElementById("clockSeason").textContent =
+    (month >= 6 && month <= 8 ? "旅遊旺季" : month === 12 ? "年末假期" : "") +
+    " 需求係數 ×" + seasonFactor(month).toFixed(2);
+  const cashEl = document.getElementById("chipCash");
+  cashEl.textContent = fmtMoney(S.cash);
+  cashEl.className = S.cash < 0 ? "neg" : "";
+  document.getElementById("chipRep").textContent = Math.round(S.reputation);
+  document.getElementById("chipFuel").textContent = "NT$" + S.fuelPrice.toFixed(1);
+}
+
+/* ================================================================
+   模組 6：總覽頁
+   ================================================================ */
+function lastDaysStats(n) {
+  const out = [];
+  for (let i = n - 1; i >= 0; i--) {
+    const dk = dayKeyOf(S.gameMin - i * 1440);
+    const st = S.dailyStats[dk] || { revenue: 0, cost: 0, pax: 0, flights: 0 };
+    out.push({ dk, ...st, profit: st.revenue - st.cost });
+  }
+  return out;
+}
+function drawBarChart(canvas, data, colorPos, colorNeg) {
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width = canvas.clientWidth * 2, H = canvas.height = 380;
+  ctx.clearRect(0, 0, W, H);
+  if (!data.length) return;
+  const max = Math.max(...data.map(v => Math.abs(v)), 1);
+  const bw = W / data.length;
+  const midY = H * 0.62;
+  ctx.strokeStyle = "#22345a"; ctx.beginPath(); ctx.moveTo(0, midY); ctx.lineTo(W, midY); ctx.stroke();
+  data.forEach((v, i) => {
+    const h = Math.abs(v) / max * (H * 0.52);
+    ctx.fillStyle = v >= 0 ? colorPos : colorNeg;
+    ctx.fillRect(i * bw + bw * 0.18, v >= 0 ? midY - h : midY, bw * 0.64, Math.max(h, 2));
+  });
+}
+function renderDashboard(el) {
+  const stats30 = lastDaysStats(30);
+  const rev30 = stats30.reduce((s, d) => s + d.revenue, 0);
+  const cost30 = stats30.reduce((s, d) => s + d.cost, 0);
+  const flying = S.fleet.filter(a => a.status === "flying").length;
+  const guide = !S.guideDismissed ? `
+    <div class="card"><div class="flexRow"><h2 style="margin:0">新手引導</h2><div class="spacer"></div>
+    <button class="btn small ghost" id="guideClose">關閉引導</button></div>
+    <div class="checkItem ${S.fleet.length ? "done" : ""}"><span class="box">${S.fleet.length ? "✓" : ""}</span>購買或租賃第一架飛機（機隊頁）</div>
+    <div class="checkItem ${S.routes.length ? "done" : ""}"><span class="box">${S.routes.length ? "✓" : ""}</span>建立第一條航線並指派飛機（航線頁）</div>
+    <div class="checkItem ${S.totalFlights ? "done" : ""}"><span class="box">${S.totalFlights ? "✓" : ""}</span>讓航班起飛並完成結算（可用上方加速）</div>
+    <div class="checkItem ${crewRatio() >= 1 && S.fleet.length ? "done" : ""}"><span class="box">${crewRatio() >= 1 && S.fleet.length ? "✓" : ""}</span>招募足夠機組人員（員工頁）</div>
+    </div>` : "";
+  el.innerHTML = `
+    <h2 class="pageTitle">${esc(S.company.name)} 營運總覽</h2>
+    ${guide}
+    <div class="gridCards">
+      <div class="kpi"><div class="kLbl">現金</div><div class="kVal ${S.cash < 0 ? "neg" : ""}">${fmtMoney(S.cash)}</div>
+        <div class="kSub">貸款 ${fmtMoney(S.loan)}・${DIFFICULTY[S.company.difficulty].label}模式</div></div>
+      <div class="kpi"><div class="kLbl">近 30 日營運損益</div>
+        <div class="kVal ${rev30 - cost30 >= 0 ? "pos" : "neg"}">${fmtMoney(rev30 - cost30)}</div>
+        <div class="kSub">收入 ${fmtMoney(rev30)}・成本 ${fmtMoney(cost30)}</div></div>
+      <div class="kpi"><div class="kLbl">機隊 / 航線</div><div class="kVal">${S.fleet.length} 架・${S.routes.length} 條</div>
+        <div class="kSub">飛行中 ${flying} 架・累計航班 ${S.totalFlights}・取消 ${S.cancelledFlights}</div></div>
+      <div class="kpi"><div class="kLbl">聲譽 / 累計載客</div><div class="kVal">${Math.round(S.reputation)} 分</div>
+        <div class="kSub">累計載客 ${S.totalPax.toLocaleString()} 人</div></div>
+    </div>
+    <div class="card"><h2>近 30 日每日營運損益</h2><canvas class="chart" id="dashChart"></canvas></div>
+    <div class="card"><h2>營運日誌</h2><div class="logList">
+      ${S.logs.length ? S.logs.slice(0, 40).map(l => {
+        const d = dateOf(l.t);
+        return "<div><span class='muted'>" + (d.getUTCMonth() + 1) + "/" + d.getUTCDate() + " " +
+          String(d.getUTCHours()).padStart(2, "0") + ":" + String(d.getUTCMinutes()).padStart(2, "0") +
+          "</span> " + esc(l.msg) + "</div>";
+      }).join("") : '<p class="muted">尚無紀錄。買飛機、建航線後航班會自動依排程出發。</p>'}
+    </div></div>`;
+  drawBarChart(document.getElementById("dashChart"), stats30.map(d => d.profit), "#2ecc71", "#ff5a5a");
+  const gc = document.getElementById("guideClose");
+  if (gc) gc.addEventListener("click", () => { S.guideDismissed = true; renderPage(); });
+}
+
+/* ================================================================
+   模組 7：世界地圖
+   ================================================================ */
+const mapView = { scale: 1, ox: 0, oy: 0 };
+function proj(lon, lat, W, H) {
+  const x = (lon + 180) / 360 * W, y = (90 - lat) / 180 * H;
+  return [x * mapView.scale + mapView.ox, y * mapView.scale + mapView.oy];
+}
+function drawMap() {
+  const canvas = document.getElementById("mapCanvas");
+  if (!canvas) return;
+  const W = canvas.width = canvas.clientWidth * 2;
+  const H = canvas.height = canvas.clientHeight * 2;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#081120"; ctx.fillRect(0, 0, W, H);
+  // 經緯線
+  ctx.strokeStyle = "rgba(46,90,160,.18)"; ctx.lineWidth = 1;
+  for (let lon = -180; lon <= 180; lon += 30) {
+    const [x1, y1] = proj(lon, 85, W, H), [x2, y2] = proj(lon, -60, W, H);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  for (let lat = -60; lat <= 75; lat += 15) {
+    const [x1, y1] = proj(-180, lat, W, H), [x2, y2] = proj(180, lat, W, H);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  // 陸地
+  ctx.fillStyle = "#1b3358"; ctx.strokeStyle = "#2e5aa0"; ctx.lineWidth = 1.4;
+  LAND.forEach(poly => {
+    ctx.beginPath();
+    poly.forEach((pt, i) => {
+      const [x, y] = proj(pt[0], pt[1], W, H);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  });
+  // 航線弧線
+  S.routes.forEach(route => {
+    const a = AP[route.from], b = AP[route.to];
+    const [x1, y1] = proj(a.lon, a.lat, W, H), [x2, y2] = proj(b.lon, b.lat, W, H);
+    let dx = x2 - x1;
+    if (dx > W / 2) dx -= W * mapView.scale;
+    if (dx < -W / 2) dx += W * mapView.scale;
+    const mx = x1 + dx / 2, my = (y1 + y2) / 2 - Math.abs(dx) * 0.18 - 14;
+    ctx.strokeStyle = route.paused ? "rgba(143,163,196,.35)" : S.company.color;
+    ctx.lineWidth = 2.4; ctx.setLineDash(route.paused ? [6, 6] : []);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x1 + dx, y2); ctx.stroke();
+    ctx.setLineDash([]);
+  });
+  // 飛行中飛機
+  S.fleet.filter(ac => ac.status === "flying" && ac.flight).forEach(ac => {
+    const f = ac.flight, a = AP[f.from], b = AP[f.to];
+    const t = clamp((S.gameMin - f.depMin) / Math.max(1, f.arrMin - f.depMin), 0, 1);
+    let lonDiff = b.lon - a.lon;
+    if (lonDiff > 180) lonDiff -= 360;
+    if (lonDiff < -180) lonDiff += 360;
+    const lon = a.lon + lonDiff * t;
+    const lat = a.lat + (b.lat - a.lat) * t + Math.sin(t * Math.PI) * Math.min(9, Math.abs(lonDiff) * 0.09);
+    const [x, y] = proj(lon, lat, W, H);
+    ctx.save(); ctx.translate(x, y);
+    const ang = Math.atan2(-(b.lat - a.lat), lonDiff);
+    ctx.rotate(-ang);
+    ctx.fillStyle = "#fff";
+    ctx.beginPath();
+    ctx.moveTo(11, 0); ctx.lineTo(-3, -3.4); ctx.lineTo(-8, -9); ctx.lineTo(-6, 0);
+    ctx.lineTo(-8, 9); ctx.lineTo(-3, 3.4); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = "#cfe2ff"; ctx.font = "600 19px sans-serif";
+    ctx.fillText(ac.reg, x + 14, y - 8);
+  });
+  // 機場點
+  AIRPORTS.forEach(ap => {
+    const [x, y] = proj(ap.lon, ap.lat, W, H);
+    if (x < -30 || x > W + 30 || y < -30 || y > H + 30) return;
+    const isBase = S.company.base === ap.code;
+    const isSel = selectedAirport === ap.code;
+    ctx.beginPath();
+    ctx.arc(x, y, isSel ? 9 : 4 + ap.size * 0.9, 0, Math.PI * 2);
+    ctx.fillStyle = isBase ? "#ffb84d" : isSel ? "#fff" : "#2ea8ff";
+    ctx.fill();
+    ctx.strokeStyle = "#081120"; ctx.lineWidth = 2; ctx.stroke();
+    if (mapView.scale > 1.5 || ap.size >= 4 || isBase || isSel) {
+      ctx.fillStyle = "#cfe2ff"; ctx.font = "600 19px sans-serif";
+      ctx.fillText(ap.code, x + 11, y + 6);
+    }
+  });
+}
+function renderMap(el) {
+  el.innerHTML = `
+    <h2 class="pageTitle">世界地圖</h2>
+    <div id="mapWrap">
+      <canvas id="mapCanvas"></canvas>
+      <div class="mapTools">
+        <button id="zoomIn" title="放大">+</button>
+        <button id="zoomOut" title="縮小">−</button>
+        <button id="zoomReset" title="重置" style="font-size:13px">⌂</button>
+      </div>
+    </div>
+    <p class="muted" style="margin-top:8px">拖曳平移、滾輪或按鈕縮放、點擊機場查看資訊。橘色為總部基地，弧線為已建航線，白色飛機為飛行中航班。</p>
+    <div id="airportInfo"></div>`;
+  const canvas = document.getElementById("mapCanvas");
+  let drag = null, moved = false;
+  canvas.addEventListener("pointerdown", e => {
+    drag = { x: e.clientX, y: e.clientY, ox: mapView.ox, oy: mapView.oy };
+    moved = false; canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dx = (e.clientX - drag.x) * 2, dy = (e.clientY - drag.y) * 2;
+    if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+    mapView.ox = drag.ox + dx; mapView.oy = drag.oy + dy;
+    drawMap();
+  });
+  canvas.addEventListener("pointerup", e => {
+    const wasDrag = moved; drag = null;
+    if (wasDrag) return;
+    const rect = canvas.getBoundingClientRect();
+    const cx = (e.clientX - rect.left) * 2, cy = (e.clientY - rect.top) * 2;
+    const W = canvas.width, H = canvas.height;
+    let best = null, bestD = 42;
+    AIRPORTS.forEach(ap => {
+      const [x, y] = proj(ap.lon, ap.lat, W, H);
+      const d = Math.hypot(x - cx, y - cy);
+      if (d < bestD) { bestD = d; best = ap; }
+    });
+    if (best) { selectedAirport = best.code; renderAirportInfo(); drawMap(); }
+  });
+  canvas.addEventListener("wheel", e => {
+    e.preventDefault();
+    mapView.scale = clamp(mapView.scale * (e.deltaY < 0 ? 1.18 : 0.85), 0.8, 7);
+    drawMap();
+  }, { passive: false });
+  document.getElementById("zoomIn").onclick = () => { mapView.scale = clamp(mapView.scale * 1.3, 0.8, 7); drawMap(); };
+  document.getElementById("zoomOut").onclick = () => { mapView.scale = clamp(mapView.scale / 1.3, 0.8, 7); drawMap(); };
+  document.getElementById("zoomReset").onclick = () => { mapView.scale = 1; mapView.ox = 0; mapView.oy = 0; drawMap(); };
+  drawMap();
+  renderAirportInfo();
+}
+function renderAirportInfo() {
+  const box = document.getElementById("airportInfo");
+  if (!box) return;
+  if (!selectedAirport) {
+    box.innerHTML = '<div class="card"><p class="muted">點擊地圖上的機場查看資訊，或至航線頁建立新航線。</p></div>';
+    return;
+  }
+  const ap = AP[selectedAirport];
+  const routesHere = S.routes.filter(r => r.from === ap.code || r.to === ap.code);
+  const planesHere = S.fleet.filter(a => a.location === ap.code);
+  box.innerHTML = `<div class="card">
+    <div class="flexRow"><h2 style="margin:0">${ap.code}・${esc(ap.name)}</h2>
+    ${S.company.base === ap.code ? '<span class="badge" style="background:#5a3a10;color:#ffd28a">總部基地</span>' : ""}
+    <div class="spacer"></div>
+    <button class="btn small" id="newRouteFromHere">從此機場建航線</button></div>
+    <div class="gridCards" style="margin-top:14px">
+      <div class="kpi"><div class="kLbl">城市 / 國家</div><div class="kVal" style="font-size:19px">${esc(ap.city)}・${esc(ap.country)}</div></div>
+      <div class="kpi"><div class="kLbl">機場規模</div><div class="kVal" style="font-size:19px">${"●".repeat(ap.size)}${"○".repeat(5 - ap.size)}</div></div>
+      <div class="kpi"><div class="kLbl">起降費（每班）</div><div class="kVal" style="font-size:19px">${fmtFull(ap.landingFee)}</div></div>
+      <div class="kpi"><div class="kLbl">市場需求係數</div><div class="kVal" style="font-size:19px">${ap.demand.toFixed(2)}</div></div>
+    </div>
+    <p class="muted">本站航線 ${routesHere.length} 條${routesHere.length ? "：" + routesHere.map(r => r.from + "⇄" + r.to).join("、") : ""}；
+    停駐飛機 ${planesHere.length} 架${planesHere.length ? "：" + planesHere.map(a => a.reg).join("、") : ""}</p>
+  </div>`;
+  document.getElementById("newRouteFromHere").onclick = () => {
+    showPage("routes");
+    openRouteForm(ap.code);
+  };
+}
+
+/* ================================================================
+   模組 8：機隊頁
+   ================================================================ */
+function acquireAircraft(typeId, leased) {
+  const type = AT[typeId];
+  if (!leased && S.cash < type.price) { toast("現金不足，無法購買 " + type.name, "bad"); return; }
+  if (leased && S.cash < type.leaseMonthly * 2) { toast("現金不足支付租賃首期費用", "bad"); return; }
+  const reg = "B-" + (S.regSeq++);
+  const ac = { id: uid("ac"), reg, typeId, leased, ageYears: leased ? 3 : 0,
+    status: "idle", location: S.company.base, flight: null, condition: 100,
+    totalRevenue: 0, flightsDone: 0, acquiredMin: S.gameMin };
+  S.fleet.push(ac);
+  if (leased) addLedger("cost", "租賃 " + type.name + "（" + reg + "）首期費用", -type.leaseMonthly);
+  else addLedger("cost", "購買 " + type.name + "（" + reg + "）", -type.price);
+  // 自動招募基本機組（若人力不足）
+  const req = requiredStaff();
+  STAFF_ROLES.forEach(r => { if (S.staff[r.id] < req[r.id]) S.staff[r.id] = req[r.id]; });
+  addLog((leased ? "租賃" : "購入") + " " + type.name + " " + reg + "，交付於 " + S.company.base, "good");
+  toast(type.name + " " + reg + " 已交付至 " + S.company.base, "good");
+  saveAuto(); renderPage(); renderTopbar();
+}
+function retireAircraft(acId) {
+  const ac = S.fleet.find(a => a.id === acId);
+  if (!ac) return;
+  if (ac.status === "flying") { toast("飛行中的飛機無法退役", "bad"); return; }
+  const route = S.routes.find(r => r.aircraftId === acId);
+  if (route) { toast("此飛機已指派航線 " + route.from + "⇄" + route.to + "，請先刪除或暫停航線", "warn"); return; }
+  const type = AT[ac.typeId];
+  if (ac.leased) {
+    const fee = Math.round(type.leaseMonthly * 1.5);
+    if (!confirm("退租 " + ac.reg + " 需支付違約金 " + fmtMoney(fee) + "，確定？")) return;
+    addLedger("cost", "退租 " + ac.reg + " 違約金", -fee);
+  } else {
+    const age = ac.ageYears + (S.gameMin - ac.acquiredMin) / (365 * 1440);
+    const value = Math.round(type.price * clamp(0.82 - age * 0.045, 0.18, 0.82) * (ac.condition / 100));
+    if (!confirm("出售 " + ac.reg + "（" + type.name + "）可回收 " + fmtMoney(value) + "，確定？")) return;
+    addLedger("revenue", "出售飛機 " + ac.reg, value);
+  }
+  S.fleet = S.fleet.filter(a => a.id !== acId);
+  addLog(ac.reg + " 已退役", "info");
+  saveAuto(); renderPage(); renderTopbar();
+}
+function renderFleet(el) {
+  const rows = S.fleet.map(ac => {
+    const type = AT[ac.typeId];
+    const route = S.routes.find(r => r.aircraftId === ac.id);
+    const age = (ac.ageYears + (S.gameMin - ac.acquiredMin) / (365 * 1440)).toFixed(1);
+    const where = ac.status === "flying" && ac.flight
+      ? ac.flight.from + "→" + ac.flight.to : (ac.location || "—");
+    return `<tr><td><b>${ac.reg}</b><br><span class="muted">${type.name}${ac.leased ? "・租賃" : ""}</span></td>
+      <td>${statusBadge(ac)}<br><span class="muted">${where}</span></td>
+      <td>${route ? route.from + "⇄" + route.to : '<span class="muted">未指派</span>'}</td>
+      <td class="num">${age} 年</td>
+      <td style="min-width:90px"><div class="progressBar"><div style="width:${ac.condition}%;background:${ac.condition < 35 ? "var(--bad)" : "var(--accent2)"}"></div></div>
+        <span class="muted">${Math.round(ac.condition)}%</span></td>
+      <td class="num">${ac.flightsDone}</td>
+      <td class="num">${fmtMoney(ac.totalRevenue)}</td>
+      <td><button class="btn small ghost" data-retire="${ac.id}">${ac.leased ? "退租" : "出售"}</button></td></tr>`;
+  }).join("");
+  const shop = AIRCRAFT_TYPES.map(t => `<tr>
+    <td><b>${t.name}</b><br><span class="muted">${t.maker}・${t.role}</span></td>
+    <td class="num">${t.seats} 人</td><td class="num">${t.rangeKm.toLocaleString()} km</td>
+    <td class="num">${t.cruiseKmh} km/h</td><td class="num">${t.fuelPerKm} L/km</td>
+    <td class="num">${fmtMoney(t.price)}</td><td class="num">${fmtMoney(t.leaseMonthly)}/月</td>
+    <td><div class="flexRow"><button class="btn small" data-buy="${t.id}" ${S.cash < t.price ? "disabled" : ""}>購買</button>
+    <button class="btn small ghost" data-lease="${t.id}">租賃</button></div></td></tr>`).join("");
+  el.innerHTML = `
+    <h2 class="pageTitle">機隊管理</h2>
+    <div class="card"><h2>我的機隊（${S.fleet.length} 架）</h2>
+      ${S.fleet.length ? `<div class="tableWrap"><table><thead><tr>
+        <th>註冊編號 / 機型</th><th>狀態 / 位置</th><th>指派航線</th><th class="num">機齡</th>
+        <th>機況</th><th class="num">航班數</th><th class="num">累計營收</th><th></th></tr></thead>
+        <tbody>${rows}</tbody></table></div>`
+      : '<p class="muted">尚無飛機。從下方購買或租賃第一架飛機，交付地點為總部基地 ' + S.company.base + '。</p>'}
+    </div>
+    <div class="card"><h2>飛機市場（遊戲估算值）</h2>
+      <div class="tableWrap"><table><thead><tr><th>機型</th><th class="num">載客</th><th class="num">航程</th>
+      <th class="num">巡航</th><th class="num">油耗</th><th class="num">售價</th><th class="num">租金</th><th></th></tr></thead>
+      <tbody>${shop}</tbody></table></div>
+      <p class="muted" style="margin-top:10px">租賃每月自動扣款，退租需付 1.5 個月租金違約金。購買飛機後會自動招募基本機組，薪資月結。</p>
+    </div>`;
+  el.querySelectorAll("[data-buy]").forEach(b => b.onclick = () => acquireAircraft(b.dataset.buy, false));
+  el.querySelectorAll("[data-lease]").forEach(b => b.onclick = () => acquireAircraft(b.dataset.lease, true));
+  el.querySelectorAll("[data-retire]").forEach(b => b.onclick = () => retireAircraft(b.dataset.retire));
+}
+
+/* ================================================================
+   模組 9：航線頁
+   ================================================================ */
+function airportOptions(sel) {
+  return AIRPORTS.map(a =>
+    `<option value="${a.code}" ${a.code === sel ? "selected" : ""}>${a.code}・${esc(a.city)}（${esc(a.country)}）</option>`).join("");
+}
+function openRouteForm(fromCode, editRoute) {
+  const r = editRoute || {};
+  const from = r.from || fromCode || S.company.base;
+  const to = r.to || (from === "NRT" ? "TPE" : "NRT");
+  const availAc = S.fleet.filter(ac => !aircraftConflict(S.routes, ac.id, r.id));
+  openModal(`
+    <h3>${editRoute ? "編輯航線" : "建立新航線"}</h3>
+    <div class="row2">
+      <div class="field"><label>出發機場</label><select id="rfFrom" ${editRoute ? "disabled" : ""}>${airportOptions(from)}</select></div>
+      <div class="field"><label>抵達機場</label><select id="rfTo" ${editRoute ? "disabled" : ""}>${airportOptions(to)}</select></div>
+    </div>
+    <div class="field"><label>指派飛機</label><select id="rfAc">
+      ${availAc.length ? availAc.map(ac => `<option value="${ac.id}" ${ac.id === r.aircraftId ? "selected" : ""}>${ac.reg}・${AT[ac.typeId].name}（${AT[ac.typeId].seats} 人，航程 ${AT[ac.typeId].rangeKm.toLocaleString()} km，位於 ${ac.location || "飛行中"}）</option>`).join("")
+        : '<option value="">沒有可用飛機（請先購機或釋出其他航線的飛機）</option>'}
+    </select></div>
+    <div class="row3">
+      <div class="field"><label>每週往返班次</label><select id="rfFreq">
+        ${[1,2,3,4,5,6,7].map(n => `<option value="${n}" ${n === (r.freq || 7) ? "selected" : ""}>${n} 班/週</option>`).join("")}
+      </select></div>
+      <div class="field"><label>出發時間</label><select id="rfDep">
+        ${[360,420,480,540,600,660,720,780,840,900,960,1020,1080,1200,1320].map(m =>
+          `<option value="${m}" ${m === (r.departMin || 480) ? "selected" : ""}>${String(Math.floor(m/60)).padStart(2,"0")}:${String(m%60).padStart(2,"0")}</option>`).join("")}
+      </select></div>
+      <div class="field"><label>經濟艙票價 NT$</label><input id="rfPriceEco" type="number" min="300" step="100" value="${r.priceEco || ""}"></div>
+    </div>
+    <div class="field"><label>商務艙票價 NT$</label><input id="rfPriceBiz" type="number" min="600" step="100" value="${r.priceBiz || ""}"></div>
+    <div class="card" style="background:var(--bg2);margin-bottom:12px" id="rfEstimate"></div>
+    <div class="err" id="rfErr"></div>
+    <div class="flexRow">
+      <button class="btn" id="rfSave">${editRoute ? "儲存變更" : "建立航線"}</button>
+      <button class="btn ghost" id="rfCancel">取消</button>
+    </div>`);
+  const $ = id => document.getElementById(id);
+  function refreshEstimate(autoPrice) {
+    const f = $("rfFrom").value, t = $("rfTo").value;
+    const ac = S.fleet.find(a => a.id === $("rfAc").value);
+    const dist = haversineKm(AP[f].lat, AP[f].lon, AP[t].lat, AP[t].lon);
+    if (autoPrice) {
+      $("rfPriceEco").value = referencePriceEco(dist);
+      $("rfPriceBiz").value = Math.round(referencePriceEco(dist) * 2.8 / 100) * 100;
+    }
+    if (!ac) { $("rfEstimate").innerHTML = '<p class="muted">距離 ' + Math.round(dist).toLocaleString() + ' km。請先取得可用飛機。</p>'; return; }
+    const type = AT[ac.typeId];
+    const est = estimateRoute(f, t, type, +$("rfFreq").value, +$("rfPriceEco").value || 1, +$("rfPriceBiz").value || 1);
+    const rangeOk = dist <= type.rangeKm;
+    $("rfEstimate").innerHTML = `
+      <div class="flexRow" style="gap:18px">
+        <span>距離 <b>${Math.round(dist).toLocaleString()} km</b></span>
+        <span>飛行時間 <b>${(flightMinutes(dist, type.cruiseKmh)/60).toFixed(1)} 小時</b></span>
+        <span class="${rangeOk ? "pos" : "neg"}">${rangeOk ? "航程足夠" : "超出飛機航程 " + type.rangeKm.toLocaleString() + " km"}</span>
+      </div>
+      <div class="flexRow" style="gap:18px;margin-top:8px">
+        <span>預估載客率 <b>${Math.round(est.loadEco.loadFactor*100)}%</b>（經濟）/ ${Math.round(est.loadBiz.loadFactor*100)}%（商務）</span>
+        <span>單班預估損益 <b class="${est.econ.profit>=0?"pos":"neg"}">${fmtMoney(est.econ.profit)}</b></span>
+        <span>每週預估損益 <b class="${est.weeklyProfit>=0?"pos":"neg"}">${fmtMoney(est.weeklyProfit)}</b></span>
+      </div>
+      <p class="muted" style="margin-top:6px">單班收入 ${fmtMoney(est.econ.revenue)}・燃油 ${fmtMoney(est.econ.fuelCost)}・機場地勤 ${fmtMoney(est.econ.airportCost)}・維護 ${fmtMoney(est.econ.maintCost)}（估算，實際依當月油價與季節）</p>`;
+  }
+  ["rfFrom","rfTo"].forEach(id => $(id).addEventListener("change", () => refreshEstimate(true)));
+  ["rfAc","rfFreq","rfPriceEco","rfPriceBiz"].forEach(id => $(id).addEventListener("input", () => refreshEstimate(false)));
+  refreshEstimate(!editRoute);
+  $("rfCancel").onclick = closeModal;
+  $("rfSave").onclick = () => {
+    const f = $("rfFrom").value, t = $("rfTo").value;
+    const ac = S.fleet.find(a => a.id === $("rfAc").value);
+    const freq = +$("rfFreq").value, dep = +$("rfDep").value;
+    const priceEco = +$("rfPriceEco").value, priceBiz = +$("rfPriceBiz").value;
+    const err = msg => { $("rfErr").textContent = msg; };
+    if (f === t) return err("出發與抵達機場不可相同");
+    if (!ac) return err("沒有可用飛機");
+    if (priceEco < 300 || priceBiz < 600) return err("票價過低");
+    const type = AT[ac.typeId];
+    const dist = haversineKm(AP[f].lat, AP[f].lon, AP[t].lat, AP[t].lon);
+    if (dist > type.rangeKm) return err("航線距離 " + Math.round(dist) + " km 超出 " + type.name + " 航程 " + type.rangeKm + " km");
+    if (aircraftConflict(S.routes, ac.id, r.id)) return err("此飛機已指派其他航線（排程衝突）");
+    const feas = scheduleFeasible(flightMinutes(dist, type.cruiseKmh), type.turnaroundMin, freq);
+    if (!feas.ok) return err(feas.reason);
+    if (!editRoute && ac.location !== f)
+      return err("飛機目前位於 " + (ac.location || "飛行中") + "，不在出發機場 " + f + "。請選擇飛機所在機場為出發地。");
+    if (editRoute) {
+      Object.assign(editRoute, { aircraftId: ac.id, freq, departMin: dep, priceEco, priceBiz });
+      addLog("航線 " + f + "⇄" + t + " 已更新", "info");
+    } else {
+      S.routes.push({ id: uid("rt"), from: f, to: t, aircraftId: ac.id, freq,
+        departMin: dep, priceEco, priceBiz, paused: false, lastDepDay: -1 });
+      addLog("新航線 " + f + "⇄" + t + " 建立，每週 " + freq + " 班往返", "good");
+      toast("航線 " + f + "⇄" + t + " 已建立", "good");
+    }
+    closeModal(); saveAuto(); renderPage();
+  };
+}
+function renderRoutes(el) {
+  const rows = S.routes.map(r => {
+    const ac = S.fleet.find(a => a.id === r.aircraftId);
+    const type = ac ? AT[ac.typeId] : null;
+    const est = type ? estimateRoute(r.from, r.to, type, r.freq, r.priceEco, r.priceBiz) : null;
+    return `<tr>
+      <td><b>${r.from} ⇄ ${r.to}</b><br><span class="muted">${esc(AP[r.from].city)}・${esc(AP[r.to].city)}${r.paused ? "・已暫停" : ""}</span></td>
+      <td>${ac ? ac.reg + "<br><span class='muted'>" + type.name + "</span>" : '<span class="neg">無飛機</span>'}</td>
+      <td class="num">${est ? Math.round(est.dist).toLocaleString() + " km" : "—"}</td>
+      <td class="num">${r.freq} 班/週<br><span class="muted">${String(Math.floor(r.departMin/60)).padStart(2,"0")}:${String(r.departMin%60).padStart(2,"0")} 出發</span></td>
+      <td class="num">${fmtFull(r.priceEco)}<br><span class="muted">商務 ${fmtFull(r.priceBiz)}</span></td>
+      <td class="num">${est ? Math.round(est.loadEco.loadFactor*100) + "%" : "—"}</td>
+      <td class="num ${est && est.weeklyProfit >= 0 ? "pos" : "neg"}">${est ? fmtMoney(est.weeklyProfit) : "—"}</td>
+      <td><div class="flexRow">
+        <button class="btn small ghost" data-edit-route="${r.id}">編輯</button>
+        <button class="btn small ghost" data-pause-route="${r.id}">${r.paused ? "恢復" : "暫停"}</button>
+        <button class="btn small danger" data-del-route="${r.id}">刪除</button>
+      </div></td></tr>`;
+  }).join("");
+  el.innerHTML = `
+    <div class="flexRow"><h2 class="pageTitle" style="margin:0">航線管理</h2><div class="spacer"></div>
+    <button class="btn" id="newRouteBtn">+ 建立航線</button></div>
+    <div class="card" style="margin-top:14px">
+      ${S.routes.length ? `<div class="tableWrap"><table><thead><tr>
+        <th>航線</th><th>飛機</th><th class="num">距離</th><th class="num">頻率</th>
+        <th class="num">票價</th><th class="num">預估載客率</th><th class="num">每週預估損益</th><th></th>
+        </tr></thead><tbody>${rows}</tbody></table></div>`
+      : '<p class="muted">尚無航線。先在機隊頁取得飛機，再建立航線。飛機必須位於出發機場。</p>'}
+      <p class="muted" style="margin-top:10px">每條航線指派一架專屬飛機，依排程往返飛行；票價、頻率、聲譽與季節都會影響載客率。</p>
+    </div>`;
+  document.getElementById("newRouteBtn").onclick = () => openRouteForm();
+  el.querySelectorAll("[data-edit-route]").forEach(b => b.onclick = () =>
+    openRouteForm(null, S.routes.find(r => r.id === b.dataset.editRoute)));
+  el.querySelectorAll("[data-pause-route]").forEach(b => b.onclick = () => {
+    const r = S.routes.find(x => x.id === b.dataset.pauseRoute);
+    if (r.paused && aircraftConflict(S.routes, r.aircraftId, r.id)) {
+      toast("此飛機已被其他航線使用，無法恢復", "warn"); return;
+    }
+    r.paused = !r.paused; saveAuto(); renderPage();
+  });
+  el.querySelectorAll("[data-del-route]").forEach(b => b.onclick = () => {
+    const r = S.routes.find(x => x.id === b.dataset.delRoute);
+    const ac = S.fleet.find(a => a.id === r.aircraftId);
+    if (ac && ac.status === "flying") { toast("飛機飛行中，無法刪除航線", "warn"); return; }
+    if (!confirm("刪除航線 " + r.from + "⇄" + r.to + "？")) return;
+    S.routes = S.routes.filter(x => x.id !== r.id);
+    saveAuto(); renderPage();
+  });
+}
+
+/* ================================================================
+   模組 10：財務頁
+   ================================================================ */
+function renderFinance(el) {
+  const stats30 = lastDaysStats(30);
+  const rev = stats30.reduce((s, d) => s + d.revenue, 0);
+  const cost = stats30.reduce((s, d) => s + d.cost, 0);
+  const fleetValue = S.fleet.reduce((s, ac) => s + (ac.leased ? 0 : AT[ac.typeId].price * 0.7), 0);
+  const diff = DIFFICULTY[S.company.difficulty];
+  const ledgerRows = S.ledger.slice(0, 60).map(l => {
+    const d = dateOf(l.t);
+    return `<tr><td class="muted">${d.getUTCMonth()+1}/${d.getUTCDate()}</td>
+      <td>${esc(l.label)}</td>
+      <td class="num ${l.amount >= 0 ? "pos" : "neg"}">${l.amount >= 0 ? "+" : ""}${fmtFull(l.amount)}</td>
+      <td class="num">${fmtMoney(l.balance)}</td></tr>`;
+  }).join("");
+  el.innerHTML = `
+    <h2 class="pageTitle">財務管理</h2>
+    <div class="gridCards">
+      <div class="kpi"><div class="kLbl">現金</div><div class="kVal ${S.cash<0?"neg":""}">${fmtMoney(S.cash)}</div></div>
+      <div class="kpi"><div class="kLbl">貸款餘額</div><div class="kVal">${fmtMoney(S.loan)}</div>
+        <div class="kSub">月利率 ${(diff.loanRate*100).toFixed(1)}%</div></div>
+      <div class="kpi"><div class="kLbl">機隊資產（估）</div><div class="kVal">${fmtMoney(fleetValue)}</div></div>
+      <div class="kpi"><div class="kLbl">近 30 日損益</div>
+        <div class="kVal ${rev-cost>=0?"pos":"neg"}">${fmtMoney(rev-cost)}</div>
+        <div class="kSub">收入 ${fmtMoney(rev)}・成本 ${fmtMoney(cost)}</div></div>
+    </div>
+    <div class="card"><h2>貸款</h2>
+      <div class="flexRow">
+        <button class="btn small" data-borrow="50000000">借 NT$5,000 萬</button>
+        <button class="btn small" data-borrow="100000000">借 NT$1 億</button>
+        <button class="btn small" data-borrow="300000000">借 NT$3 億</button>
+        <button class="btn small ghost" data-repay="50000000" ${S.loan<=0?"disabled":""}>還 NT$5,000 萬</button>
+        <button class="btn small ghost" data-repay="all" ${S.loan<=0?"disabled":""}>全部還清</button>
+      </div>
+      <p class="muted" style="margin-top:8px">利息每月結算。借款上限 NT$15 億。</p>
+    </div>
+    <div class="card"><h2>近 30 日每日損益</h2><canvas class="chart" id="finChart"></canvas></div>
+    <div class="card"><h2>交易帳本（最近 60 筆）</h2>
+      ${S.ledger.length ? `<div class="tableWrap"><table><thead><tr><th>日期</th><th>項目</th>
+        <th class="num">金額</th><th class="num">餘額</th></tr></thead><tbody>${ledgerRows}</tbody></table></div>`
+      : '<p class="muted">尚無交易紀錄。</p>'}
+    </div>`;
+  drawBarChart(document.getElementById("finChart"), stats30.map(d => d.profit), "#2ea8ff", "#ff5a5a");
+  el.querySelectorAll("[data-borrow]").forEach(b => b.onclick = () => {
+    const amt = +b.dataset.borrow;
+    if (S.loan + amt > 1500000000) { toast("超過借款上限 NT$15 億", "bad"); return; }
+    S.loan += amt;
+    addLedger("finance", "銀行貸款撥款", amt);
+    toast("已借入 " + fmtMoney(amt), "good");
+    saveAuto(); renderPage(); renderTopbar();
+  });
+  el.querySelectorAll("[data-repay]").forEach(b => b.onclick = () => {
+    const amt = b.dataset.repay === "all" ? S.loan : Math.min(+b.dataset.repay, S.loan);
+    if (S.cash < amt) { toast("現金不足以還款", "bad"); return; }
+    S.loan -= amt;
+    addLedger("finance", "償還貸款本金", -amt);
+    toast("已還款 " + fmtMoney(amt), "good");
+    saveAuto(); renderPage(); renderTopbar();
+  });
+}
+
+/* ================================================================
+   模組 11：員工頁
+   ================================================================ */
+function renderStaff(el) {
+  const req = requiredStaff();
+  const ratio = crewRatio();
+  const rows = STAFF_ROLES.map(r => {
+    const have = S.staff[r.id], need = req[r.id];
+    return `<tr><td><b>${r.name}</b></td>
+      <td class="num">${have} 人</td><td class="num">${need} 人</td>
+      <td class="num">${fmtFull(r.salary)}/月</td>
+      <td class="num">${fmtMoney(have * r.salary)}/月</td>
+      <td><div class="flexRow">
+        <button class="btn small ghost" data-staff="${r.id}|-5">−5</button>
+        <button class="btn small ghost" data-staff="${r.id}|-1">−1</button>
+        <button class="btn small" data-staff="${r.id}|1">+1</button>
+        <button class="btn small" data-staff="${r.id}|5">+5</button>
+        <button class="btn small ghost" data-staff="${r.id}|auto">補足</button>
+      </div></td></tr>`;
+  }).join("");
+  const totalSalary = STAFF_ROLES.reduce((s, r) => s + S.staff[r.id] * r.salary, 0);
+  el.innerHTML = `
+    <h2 class="pageTitle">員工管理</h2>
+    <div class="gridCards">
+      <div class="kpi"><div class="kLbl">機組充足率</div>
+        <div class="kVal ${ratio < 0.7 ? "neg" : ratio < 1 ? "" : "pos"}">${Math.round(ratio*100)}%</div>
+        <div class="kSub">${ratio < 0.7 ? "人力不足，航班將被取消" : ratio < 1 ? "人力偏緊" : "人力充足"}</div></div>
+      <div class="kpi"><div class="kLbl">每月薪資總額</div><div class="kVal">${fmtMoney(totalSalary)}</div>
+        <div class="kSub">每月 1 日自動結算</div></div>
+      <div class="kpi"><div class="kLbl">員工總數</div>
+        <div class="kVal">${Object.values(S.staff).reduce((a,b)=>a+b,0)} 人</div>
+        <div class="kSub">機隊 ${S.fleet.length} 架</div></div>
+    </div>
+    <div class="card"><h2>各職位人力</h2>
+      <div class="tableWrap"><table><thead><tr><th>職位</th><th class="num">現有</th>
+      <th class="num">需求</th><th class="num">月薪</th><th class="num">月支出</th><th>調整</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+      <p class="muted" style="margin-top:10px">需求依機隊規模計算。機師與空服員不足（充足率低於 70%）時航班會被取消並損害聲譽。</p>
+    </div>`;
+  el.querySelectorAll("[data-staff]").forEach(b => b.onclick = () => {
+    const [role, act] = b.dataset.staff.split("|");
+    if (act === "auto") S.staff[role] = Math.max(S.staff[role], req[role]);
+    else S.staff[role] = Math.max(0, S.staff[role] + (+act));
+    saveAuto(); renderPage();
+  });
+}
+
+/* ================================================================
+   模組 12：存檔頁
+   ================================================================ */
+function renderSaves(el) {
+  const slotHtml = n => {
+    const info = slotInfo(n);
+    return `<div class="card"><h2>${n === 0 ? "自動存檔" : "存檔槽位 " + n}</h2>
+      ${info ? `<p>${esc(info.name)}・${info.date}・現金 ${fmtMoney(info.cash)}・機隊 ${info.fleet} 架・航線 ${info.routes} 條</p>`
+             : '<p class="muted">空槽位</p>'}
+      <div class="flexRow" style="margin-top:12px">
+        ${n > 0 ? `<button class="btn small" data-save-slot="${n}">存檔到此槽</button>` : ""}
+        ${info ? `<button class="btn small ghost" data-load-slot="${n}">載入</button>` : ""}
+        ${info && n > 0 ? `<button class="btn small danger" data-del-slot="${n}">刪除</button>` : ""}
+      </div></div>`;
+  };
+  el.innerHTML = `
+    <h2 class="pageTitle">存檔管理</h2>
+    ${slotHtml(0)}${slotHtml(1)}${slotHtml(2)}${slotHtml(3)}
+    <div class="card"><h2>匯出 / 匯入</h2>
+      <div class="flexRow">
+        <button class="btn small" id="exportBtn">匯出 JSON 存檔</button>
+        <label class="btn small ghost" style="display:inline-block">匯入 JSON
+          <input type="file" id="importFile" accept=".json,application/json" style="display:none"></label>
+      </div>
+      <p class="muted" style="margin-top:8px">匯出目前進度為 JSON 檔案備份；匯入將覆蓋目前進度。</p>
+    </div>
+    <div class="card"><h2>公司資料</h2>
+      <p>${esc(S.company.name)}（${esc(S.company.iata)} / ${esc(S.company.icao)}）・總部 ${S.company.base}・${DIFFICULTY[S.company.difficulty].label}模式</p>
+      <div class="flexRow" style="margin-top:12px">
+        <button class="btn small danger" id="newGameBtn">放棄公司，重新創立</button>
+      </div>
+    </div>`;
+  el.querySelectorAll("[data-save-slot]").forEach(b => b.onclick = () => { saveSlot(+b.dataset.saveSlot); renderPage(); });
+  el.querySelectorAll("[data-load-slot]").forEach(b => b.onclick = () => {
+    if (!confirm("載入存檔將覆蓋目前未存檔進度，確定？")) return;
+    try {
+      const raw = localStorage.getItem(+b.dataset.loadSlot === 0 ? "ae_auto" : "ae_slot" + b.dataset.loadSlot);
+      loadFrom(raw); toast("存檔載入完成", "good");
+    } catch (e) { toast("載入失敗：" + e.message, "bad"); }
+  });
+  el.querySelectorAll("[data-del-slot]").forEach(b => b.onclick = () => {
+    if (!confirm("刪除此存檔槽位？")) return;
+    localStorage.removeItem("ae_slot" + b.dataset.delSlot); renderPage();
+  });
+  document.getElementById("exportBtn").onclick = () => {
+    const blob = new Blob([serialize()], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "aviation-empire-" + S.company.iata + "-save.json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  };
+  document.getElementById("importFile").addEventListener("change", e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    file.text().then(txt => {
+      try { loadFrom(txt); saveAuto(); toast("匯入完成", "good"); }
+      catch (err) { toast("匯入失敗：" + err.message, "bad"); }
+    });
+  });
+  document.getElementById("newGameBtn").onclick = () => {
+    if (!confirm("確定放棄目前公司？自動存檔將被清除（槽位存檔保留）。")) return;
+    localStorage.removeItem("ae_auto");
+    location.reload();
+  };
+}
+
+/* ================================================================
+   模組 13：頁面分派、創立流程、主迴圈
+   ================================================================ */
+function renderPage() {
+  if (!S) return;
+  const el = document.getElementById("page-" + currentPage);
+  const content = document.getElementById("content");
+  const keepTop = content ? content.scrollTop : 0;
+  const keepLeft = [...el.querySelectorAll(".tableWrap")].map(w => w.scrollLeft);
+  ({ dashboard: renderDashboard, map: renderMap, fleet: renderFleet,
+     routes: renderRoutes, finance: renderFinance, staff: renderStaff,
+     saves: renderSaves })[currentPage](el);
+  if (content) content.scrollTop = keepTop;
+  el.querySelectorAll(".tableWrap").forEach((w, i) => { if (keepLeft[i]) w.scrollLeft = keepLeft[i]; });
+  renderTopbar();
+}
+function enterApp() {
+  document.getElementById("createScreen").style.display = "none";
+  document.getElementById("app").style.display = "flex";
+  document.getElementById("sideCoName").textContent = S.company.name;
+  document.getElementById("sideCoCode").textContent =
+    S.company.iata + " / " + S.company.icao + "・總部 " + S.company.base;
+  showPage("dashboard");
+}
+/* 主迴圈：1x = 每秒推進 10 遊戲分鐘 */
+let lastTs = performance.now(), uiAccum = 0;
+function loop(ts) {
+  const dt = Math.min(1000, ts - lastTs);
+  lastTs = ts;
+  if (S && speed > 0) {
+    tick(dt / 1000 * 10 * speed);
+    uiAccum += dt;
+    if (uiAccum > 600) {
+      uiAccum = 0;
+      renderTopbar();
+      if (currentPage === "map") drawMap();
+      else if (currentPage === "dashboard" || currentPage === "fleet" || currentPage === "routes") renderPage();
+    }
+  }
+  requestAnimationFrame(loop);
+}
+document.querySelectorAll("#speedBtns .speedBtn").forEach(b => {
+  b.addEventListener("click", () => {
+    speed = +b.dataset.speed;
+    document.querySelectorAll("#speedBtns .speedBtn").forEach(x =>
+      x.classList.toggle("active", x === b));
+  });
+});
+window.addEventListener("resize", () => { if (currentPage === "map") drawMap(); });
+
+/* ---- 創立畫面初始化 ---- */
+(function initCreate() {
+  const baseSel = document.getElementById("coBase");
+  baseSel.innerHTML = airportOptions("TPE");
+  const colors = ["#2ea8ff","#00d4b8","#ff5a7a","#ffb84d","#9b6bff","#2ecc71","#ff7847","#e8eef8"];
+  let selColor = colors[0], selDiff = "normal";
+  const colorRow = document.getElementById("colorRow");
+  colorRow.innerHTML = colors.map((c, i) =>
+    `<div class="swatch ${i === 0 ? "sel" : ""}" data-color="${c}" style="background:${c}"></div>`).join("");
+  colorRow.querySelectorAll(".swatch").forEach(s => s.onclick = () => {
+    colorRow.querySelectorAll(".swatch").forEach(x => x.classList.remove("sel"));
+    s.classList.add("sel"); selColor = s.dataset.color;
+  });
+  document.querySelectorAll("#diffRow .diffOpt").forEach(o => o.onclick = () => {
+    document.querySelectorAll("#diffRow .diffOpt").forEach(x => x.classList.remove("sel"));
+    o.classList.add("sel"); selDiff = o.dataset.diff;
+  });
+  // 繼續經營
+  const slots = [0, 1, 2, 3].map(n => ({ n, info: slotInfo(n) })).filter(x => x.info);
+  if (slots.length) {
+    document.getElementById("continueCard").style.display = "block";
+    document.getElementById("continueSlots").innerHTML = slots.map(x =>
+      `<button class="btn ghost small" data-continue="${x.n}">${x.n === 0 ? "自動存檔" : "槽位 " + x.n}：${esc(x.info.name)}（${x.info.date}）</button>`).join("");
+    document.querySelectorAll("[data-continue]").forEach(b => b.onclick = () => {
+      try {
+        loadFrom(localStorage.getItem(+b.dataset.continue === 0 ? "ae_auto" : "ae_slot" + b.dataset.continue));
+      } catch (e) { document.getElementById("createErr").textContent = "載入失敗：" + e.message; }
+    });
+  }
+  document.getElementById("startBtn").onclick = () => {
+    const name = document.getElementById("coName").value.trim();
+    const iata = document.getElementById("coIata").value.trim().toUpperCase();
+    const icao = document.getElementById("coIcao").value.trim().toUpperCase();
+    const err = document.getElementById("createErr");
+    if (!name) return err.textContent = "請輸入航空公司名稱";
+    if (!/^[A-Z0-9]{2}$/.test(iata)) return err.textContent = "IATA 代碼需為 2 碼英數字";
+    if (!/^[A-Z]{3}$/.test(icao)) return err.textContent = "ICAO 代碼需為 3 碼英文字母";
+    S = newGame({ name, iata, icao, base: baseSel.value, color: selColor, difficulty: selDiff });
+    document.documentElement.style.setProperty("--brand", selColor);
+    addLog(name + " 正式成立，總部設於 " + baseSel.value + "，初始資金 " + fmtMoney(S.cash), "good");
+    saveAuto();
+    enterApp();
+    toast("歡迎來到 " + name + "，先買一架飛機吧", "good");
+  };
+})();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
